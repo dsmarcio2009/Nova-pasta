@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Etec Bússola</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f9fafb; /* Cor de fundo mais clara */
+            color: #111827; /* Cor do texto mais escura */
+        }
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            align-items: center;
+        }
+        .card {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 600px;
+            transition: transform 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .btn {
+            background-color: #059669; /* Verde vibrante */
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            font-weight: bold;
+            text-decoration: none;
+            text-align: center;
+            transition: background-color 0.3s ease;
+            cursor: pointer;
+        }
+        .btn:hover {
+            background-color: #047857; /* Verde mais escuro no hover */
+        }
+        .hidden {
+            display: none;
+        }
+
+        /* Estilos do Jogo da Memória */
+        .memory-game {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-gap: 1rem;
+            perspective: 1000px;
+        }
+
+        .memory-card {
+            width: 100%;
+            height: 100px;
+            position: relative;
+            transform: scale(1);
+            transform-style: preserve-3d;
+            transition: transform 0.5s;
+            cursor: pointer;
+        }
+
+        .memory-card.flip {
+            transform: rotateY(180deg);
+        }
+
+        .front-face, .back-face {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            backface-visibility: hidden;
+            border-radius: 0.5rem;
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+        }
+        
+        .front-face {
+            background-color: #059669; /* Verde para a parte de trás da carta */
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        .back-face {
+            background-color: #fca5a5; /* Rosa claro para a frente da carta */
+        }
+        
+        /* Estilos do Jogo Adivinhe o Número */
+        #guess-the-number-section .input-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        #guess-the-number-section #guess-input {
+            width: 100px;
+            text-align: center;
+            padding: 0.5rem;
+            border: 1px solid #ccc;
+            border-radius: 0.5rem;
+        }
+
+        /* Estilos do Jogo Pedra, Papel, Tesoura */
+        .rps-options {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .rps-options button {
+            background-color: #fff;
+            border: 2px solid #059669;
+            color: #059669;
+            font-size: 1.5rem;
+            padding: 1rem;
+            border-radius: 1rem;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .rps-options button:hover {
+            background-color: #059669;
+            color: white;
+        }
+
+        /* Estilos da Tela de Fim de Jogo */
+        #game-end-section {
+            animation: fadeIn 1s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        #game-end-section .icon {
+            font-size: 4rem;
+            color: #facc15;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        #memory-game-countdown {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #ef4444;
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 flex items-center justify-center min-h-screen">
+
+    <div id="app" class="container">
+
+        <!-- Tela Inicial -->
+        <div id="splash-screen" class="card text-center">
+            <h1 class="text-4xl font-bold text-gray-800">Etec Bússola Vocacional</h1>
+            <h2 class="text-xl mt-2 text-gray-600">Descubra seu curso ideal na Etec!</h2>
+            <p class="text-gray-500 mt-4">Responda ao nosso quiz para encontrar o curso que mais combina com você.</p>
+            
+            <!-- Seção com a lista de cursos e botões de filtro -->
+            <div class="mt-8 mb-4 w-full">
+                <h3 class="text-2xl font-bold text-gray-800 text-left">Nossos Cursos Disponíveis</h3>
+                
+                <!-- Botões de filtro -->
+                <div class="flex gap-2 mt-4 justify-left flex-wrap">
+                    <button id="filter-all" class="btn bg-gray-500 hover:bg-gray-600">Mostrar Todos</button>
+                    <button id="filter-manha" class="btn">☀️ Manhã</button>
+                    <button id="filter-tarde" class="btn">🌥️ Tarde</button>
+                    <button id="filter-noite" class="btn">🌙 Noite</button>
+                </div>
+
+                <ul id="course-list-container" class="mt-4 text-left list-disc list-inside">
+                    <!-- A lista será populada pelo JavaScript -->
+                </ul>
+            </div>
+            
+            <button id="start-button" class="btn mt-6">Começar</button>
+        </div>
+
+        <!-- Formulário de Acesso -->
+        <div id="access-form" class="card hidden">
+            <h2 class="text-2xl font-bold text-gray-800 text-center">Vamos começar?</h2>
+            <form id="user-info-form" class="mt-6 flex flex-col gap-4">
+                <div>
+                    <label for="name" class="block text-gray-700 font-bold">Nome:</label>
+                    <input type="text" id="name" name="name" class="w-full px-4 py-2 mt-1 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                </div>
+                <div>
+                    <label for="email" class="block text-gray-700 font-bold">E-mail:</label>
+                    <input type="email" id="email" name="email" class="w-full px-4 py-2 mt-1 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                </div>
+                <div>
+                    <label for="school" class="block text-gray-700 font-bold">De qual escola você veio?</label>
+                    <input type="text" id="school" name="school" class="w-full px-4 py-2 mt-1 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                </div>
+                <button type="submit" class="btn">Continuar</button>
+            </form>
+        </div>
+
+        <!-- Menu Principal -->
+        <div id="main-menu" class="card text-center hidden">
+            <h2 class="text-3xl font-bold text-gray-800">Menu Principal</h2>
+            <div class="mt-6 flex flex-col gap-4">
+                <button id="quiz-button" class="btn">Iniciar Teste Vocacional</button>
+                <button id="memory-game-button" class="btn">Jogar Jogo da Memória</button>
+                <button id="guess-number-button" class="btn">Jogar Adivinhe o Número</button>
+                <button id="rps-button" class="btn">Jogar Pedra, Papel e Tesoura</button>
+                <button id="reset-button" class="btn bg-gray-400 hover:bg-gray-500 mt-4">Reiniciar</button>
+            </div>
+        </div>
+
+        <!-- Seção do Quiz dos Cursos (Formulário) -->
+        <div id="quiz-section" class="card hidden">
+            <h2 class="text-2xl font-bold text-gray-800 text-center">Quiz dos Cursos</h2>
+            <div id="quiz-content" class="mt-6">
+                <!-- Conteúdo do quiz será inserido aqui pelo JS -->
+            </div>
+            <div id="quiz-result" class="hidden text-center mt-6">
+                <h3 class="text-xl font-bold text-gray-800">Seu Curso Sugerido:</h3>
+                <p id="result-text" class="text-2xl mt-2 text-blue-600 font-bold"></p>
+                <button id="quiz-back-button" class="btn mt-4">Voltar ao Menu</button>
+            </div>
+        </div>
+        
+        <!-- Seção do Jogo da Memória -->
+        <div id="memory-game-section" class="card hidden">
+            <h2 class="text-2xl font-bold text-gray-800 text-center">Jogo da Memória</h2>
+            <div class="flex justify-between mt-4 text-lg">
+                <p>Tempo: <span id="timer">0s</span></p>
+                <p>Movimentos: <span id="moves">0</span></p>
+            </div>
+            <p id="memory-game-countdown" class="hidden">3</p>
+            <div id="game-board" class="memory-game mt-6">
+                <!-- Cartas serão inseridas aqui pelo JS -->
+            </div>
+            <div class="flex justify-center mt-6">
+                <button id="memory-game-back-button" class="btn bg-gray-400 hover:bg-gray-500 mt-2">Voltar ao Menu</button>
+            </div>
+        </div>
+
+        <!-- Seção do Jogo Adivinhe o Número -->
+        <div id="guess-the-number-section" class="card hidden text-center">
+            <h2 class="text-2xl font-bold text-gray-800">Adivinhe o Número</h2>
+            <p class="mt-4 text-gray-600">Eu escolhi um número entre 1 e 100. Tente adivinhar!</p>
+            <div class="mt-4 input-container">
+                <input type="number" id="guess-input" min="1" max="100" class="w-full px-4 py-2 mt-1 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Seu palpite">
+                <button id="guess-button" class="btn mt-2">Adivinhar</button>
+            </div>
+            <p id="guess-feedback" class="mt-4 font-bold"></p>
+            <p class="mt-2 text-gray-500">Tentativas: <span id="guess-attempts">0</span></p>
+            <div class="flex justify-center mt-6">
+                <button id="guess-number-back-button" class="btn bg-gray-400 hover:bg-gray-500 mt-2">Voltar ao Menu</button>
+            </div>
+        </div>
+
+        <!-- Seção do Jogo Pedra, Papel e Tesoura -->
+        <div id="rock-paper-scissors-section" class="card hidden text-center">
+            <h2 class="text-2xl font-bold text-gray-800">Pedra, Papel e Tesoura</h2>
+            <p class="mt-4 text-gray-600">Escolha sua jogada:</p>
+            <div class="rps-options">
+                <button id="rock-button">✊</button>
+                <button id="paper-button">✋</button>
+                <button id="scissors-button">✌️</button>
+            </div>
+            <div class="flex justify-center mt-6">
+                <button id="rps-back-button" class="btn bg-gray-400 hover:bg-gray-500 mt-2">Voltar ao Menu</button>
+            </div>
+        </div>
+
+        <!-- Nova tela para o final do jogo -->
+        <div id="game-end-section" class="card hidden text-center">
+            <div class="icon">🎉</div>
+            <h2 id="end-title" class="text-3xl font-bold text-gray-800 mt-4"></h2>
+            <p id="end-message" class="text-lg text-gray-600 mt-2"></p>
+            <div class="mt-6 p-4 bg-green-50 rounded-lg border border-green-200">
+                <p class="text-sm text-gray-500">Sugestão de Curso para você:</p>
+                <p id="end-course-suggestion" class="text-xl font-bold text-green-600 mt-1"></p>
+            </div>
+            <button id="end-back-button" class="btn mt-6">Voltar ao Menu</button>
+        </div>
+
+        <!-- Mensagem de Aviso (Modal) -->
+        <div id="message-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full">
+            <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white text-center">
+                <h3 id="modal-title" class="text-xl font-bold text-gray-800"></h3>
+                <p id="modal-message" class="mt-4 text-gray-600"></p>
+                <div class="mt-6 flex justify-center">
+                    <button id="modal-ok-button" class="btn">OK</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const sections = {
+                splash: document.getElementById('splash-screen'),
+                form: document.getElementById('access-form'),
+                menu: document.getElementById('main-menu'),
+                quiz: document.getElementById('quiz-section'),
+                memoryGame: document.getElementById('memory-game-section'),
+                guessNumber: document.getElementById('guess-the-number-section'),
+                rps: document.getElementById('rock-paper-scissors-section'),
+                gameEnd: document.getElementById('game-end-section'),
+                modal: document.getElementById('message-modal'),
+                modalTitle: document.getElementById('modal-title'),
+                modalMessage: document.getElementById('modal-message'),
+                modalOkButton: document.getElementById('modal-ok-button')
+            };
+
+            const showSection = (id) => {
+                Object.values(sections).forEach(section => {
+                    if (section && section.classList) {
+                        section.classList.add('hidden');
+                    }
+                });
+                if (sections[id]) {
+                    sections[id].classList.remove('hidden');
+                }
+            };
+
+            const showModal = (title, message) => {
+                sections.modalTitle.textContent = title;
+                sections.modalMessage.textContent = message;
+                sections.modal.classList.remove('hidden');
+            };
+            
+            const showGameEndScreen = (title, message, course) => {
+                document.getElementById('end-title').textContent = title;
+                document.getElementById('end-message').textContent = message;
+                document.getElementById('end-course-suggestion').textContent = course;
+                showSection('gameEnd');
+            };
+            
+            // Variáveis de estado para o quiz de cursos
+            let quizResponses = {};
+            let currentQuizIndex = 0;
+
+            // Dados dos cursos e períodos
+            const coursesData = [
+                { name: "Administração", period: "Manhã" },
+                { name: "Recursos Humanos", period: "Manhã" },
+                { name: "Marketing", period: "Manhã" },
+                { name: "Segurança do Trabalho", period: "Manhã" },
+                { name: "Informática para a Internet", period: "Tarde" },
+                { name: "Comércio Exterior", period: "Tarde" },
+                { name: "Cuidados de Idosos", period: "Tarde" },
+                { name: "Serviços Jurídicos", period: "Noite" },
+                { name: "Logística", period: "Noite" },
+                { name: "Desenvolvimento de Sistemas", period: "Noite" }
+            ];
+
+            const courseSuggestions = {
+                "Gestao": "Administração ou Recursos Humanos",
+                "Tecnologia": "Informática para a Internet ou Desenvolvimento de Sistemas",
+                "Negocios": "Comércio Exterior, Marketing ou Logística",
+                "Seguranca": "Segurança do Trabalho",
+                "Saude": "Cuidados de Idosos",
+                "Juridico": "Serviços Jurídicos"
+            };
+
+            const getNewCourseSuggestion = () => {
+                const randomCourse = coursesData[Math.floor(Math.random() * coursesData.length)];
+                return `${randomCourse.name} - Período: ${randomCourse.period}`;
+            };
+
+            // --- LÓGICA DO QUIZ DE CURSOS (FORMULÁRIO) ---
+            const quizData = [
+                {
+                    question: "Qual dessas áreas te atrai mais?",
+                    options: [
+                        { text: "Tecnologia e criação digital", value: "Tecnologia" },
+                        { text: "Negócios, vendas e comércio", value: "Negocios" },
+                        { text: "Gestão de pessoas e projetos", value: "Gestao" },
+                        { text: "Saúde, bem-estar e cuidados", value: "Saude" },
+                        { text: "Segurança e proteção do ambiente de trabalho", value: "Seguranca" },
+                        { text: "Direito, leis e procedimentos legais", value: "Juridico" }
+                    ]
+                },
+                {
+                    question: "Você prefere trabalhar com...",
+                    options: [
+                        { text: "Pessoas e equipes", value: "Gestao" },
+                        { text: "Dados e sistemas", value: "Tecnologia" },
+                        { text: "Produtos e mercado", value: "Negocios" },
+                        { text: "Segurança e regras", value: "Seguranca" },
+                        { text: "Cuidando de outras pessoas", value: "Saude" },
+                        { text: "Análise e documentação", value: "Juridico" }
+                    ]
+                },
+                {
+                    question: "Qual é o seu nível de habilidade com computadores?",
+                    options: [
+                        { text: "Básico (uso apenas para redes sociais e e-mails)", value: "Negocios" },
+                        { text: "Intermediário (consigo usar pacotes de escritório e alguns programas específicos)", value: "Gestao" },
+                        { text: "Avançado (gosto de aprender a programar e resolver problemas complexos)", value: "Tecnologia" }
+                    ]
+                }
+            ];
+
+            const renderQuizQuestion = (questionIndex) => {
+                const quizContent = document.getElementById('quiz-content');
+                quizContent.innerHTML = '';
+                const question = quizData[questionIndex];
+
+                if (!question) {
+                    showQuizResult();
+                    return;
+                }
+
+                const questionElement = document.createElement('div');
+                questionElement.className = 'text-center';
+                questionElement.innerHTML = `<h3 class="text-xl font-bold text-gray-800">${question.question}</h3>`;
+                
+                const optionsContainer = document.createElement('div');
+                optionsContainer.className = 'flex flex-col gap-4 mt-4';
+
+                question.options.forEach(option => {
+                    const button = document.createElement('button');
+                    button.textContent = option.text;
+                    button.className = 'btn';
+                    button.onclick = () => {
+                        const currentCount = quizResponses[option.value] || 0;
+                        quizResponses[option.value] = currentCount + 1;
+                        currentQuizIndex++;
+                        renderQuizQuestion(currentQuizIndex);
+                    };
+                    optionsContainer.appendChild(button);
+                });
+
+                quizContent.appendChild(questionElement);
+                quizContent.appendChild(optionsContainer);
+            };
+
+            const showQuizResult = () => {
+                const quizContent = document.getElementById('quiz-content');
+                const quizResult = document.getElementById('quiz-result');
+                const resultText = document.getElementById('result-text');
+                
+                let highestCount = 0;
+                let suggestedCourseKey = null;
+
+                for (const value in quizResponses) {
+                    if (quizResponses[value] > highestCount) {
+                        highestCount = quizResponses[value];
+                        suggestedCourseKey = value;
+                    }
+                }
+
+                let suggestedCourseName = courseSuggestions[suggestedCourseKey] || "Nenhum curso sugerido. Tente novamente!";
+                let suggestedPeriod = "Nenhum";
+
+                const allCourses = coursesData;
+                const foundCourse = allCourses.find(c => suggestedCourseName.includes(c.name));
+                if (foundCourse) {
+                    suggestedPeriod = foundCourse.period;
+                }
+
+                showSection('quiz');
+                quizContent.classList.add('hidden');
+                quizResult.classList.remove('hidden');
+                resultText.textContent = `${suggestedCourseName} - Período: ${suggestedPeriod}`;
+            };
+            
+            // --- LÓGICA DO JOGO DA MEMÓRIA ---
+            const gameBoard = document.getElementById('game-board');
+            let cards = [
+                '🍎', '🍊', '🍋', '🍉', '🍇', '🍓', '🍒', '🍑',
+                '🍎', '🍊', '🍋', '🍉', '🍇', '🍓', '🍒', '🍑'
+            ];
+
+            let hasFlippedCard = false;
+            let lockBoard = false;
+            let firstCard, secondCard;
+            let matchedPairs = 0;
+            let moves = 0;
+            let timer = 0;
+            let timerInterval;
+            
+            const memoryGameCountdownEl = document.getElementById('memory-game-countdown');
+
+            const shuffle = (array) => {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+            };
+
+            const createCards = (flipped = false) => {
+                gameBoard.innerHTML = '';
+                cards.forEach(card => {
+                    const cardElement = document.createElement('div');
+                    cardElement.classList.add('memory-card');
+                    cardElement.dataset.cardValue = card;
+                    if (flipped) {
+                        cardElement.classList.add('flip');
+                    }
+                    cardElement.innerHTML = `
+                        <div class="front-face">${card}</div>
+                        <div class="back-face">?</div>
+                    `;
+                    gameBoard.appendChild(cardElement);
+                });
+            };
+
+            const flipCard = (event) => {
+                if (lockBoard) return;
+                const card = event.currentTarget;
+                if (card === firstCard) return;
+
+                card.classList.add('flip');
+
+                if (!hasFlippedCard) {
+                    hasFlippedCard = true;
+                    firstCard = card;
+                    return;
+                }
+
+                secondCard = card;
+                moves++;
+                document.getElementById('moves').textContent = moves;
+                checkForMatch();
+            };
+
+            const checkForMatch = () => {
+                if (firstCard.dataset.cardValue === secondCard.dataset.cardValue) {
+                    disableCards();
+                } else {
+                    unflipCards();
+                }
+            };
+
+            const disableCards = () => {
+                firstCard.removeEventListener('click', flipCard);
+                secondCard.removeEventListener('click', flipCard);
+                matchedPairs++;
+                resetBoard();
+                if (matchedPairs === cards.length / 2) {
+                    clearInterval(timerInterval);
+                    const courseSuggestion = getNewCourseSuggestion();
+                    showGameEndScreen('Parabéns!', `Você venceu em ${moves} movimentos e ${timer} segundos!`, courseSuggestion);
+                }
+            };
+
+            const unflipCards = () => {
+                lockBoard = true;
+                setTimeout(() => {
+                    firstCard.classList.remove('flip');
+                    secondCard.classList.remove('flip');
+                    resetBoard();
+                }, 1000);
+            };
+
+            const resetBoard = () => {
+                [hasFlippedCard, lockBoard] = [false, false];
+                [firstCard, secondCard] = [null, null];
+            };
+            
+            const startMemoryGame = () => {
+                // Inicia o jogo da memória com a pré-visualização das cartas
+                shuffle(cards);
+                createCards(true);
+                memoryGameCountdownEl.classList.remove('hidden');
+                
+                let countdown = 3;
+                memoryGameCountdownEl.textContent = countdown;
+                const countdownInterval = setInterval(() => {
+                    countdown--;
+                    memoryGameCountdownEl.textContent = countdown;
+                    if (countdown === 0) {
+                        clearInterval(countdownInterval);
+                        memoryGameCountdownEl.classList.add('hidden');
+                        
+                        // Vira as cartas para baixo e inicia o jogo
+                        document.querySelectorAll('.memory-card').forEach(card => {
+                            card.classList.remove('flip');
+                            card.addEventListener('click', flipCard);
+                        });
+                        
+                        matchedPairs = 0;
+                        moves = 0;
+                        document.getElementById('moves').textContent = moves;
+                        timer = 0;
+                        document.getElementById('timer').textContent = `${timer}s`;
+                        clearInterval(timerInterval);
+                        timerInterval = setInterval(() => {
+                            timer++;
+                            document.getElementById('timer').textContent = `${timer}s`;
+                        }, 1000);
+                    }
+                }, 1000);
+            };
+
+            // --- LÓGICA DO JOGO ADIVINHE O NÚMERO ---
+            let secretNumber;
+            let attempts = 0;
+
+            const startGuessNumberGame = () => {
+                secretNumber = Math.floor(Math.random() * 100) + 1;
+                attempts = 0;
+                document.getElementById('guess-attempts').textContent = attempts;
+                document.getElementById('guess-feedback').textContent = '';
+                document.getElementById('guess-input').value = '';
+            };
+
+            const handleGuess = () => {
+                const guessInput = document.getElementById('guess-input');
+                const feedbackText = document.getElementById('guess-feedback');
+                const userGuess = parseInt(guessInput.value);
+
+                if (isNaN(userGuess) || userGuess < 1 || userGuess > 100) {
+                    showModal('Erro', 'Por favor, digite um número válido entre 1 e 100.');
+                    return;
+                }
+
+                attempts++;
+                document.getElementById('guess-attempts').textContent = attempts;
+
+                if (userGuess === secretNumber) {
+                    const courseSuggestion = getNewCourseSuggestion();
+                    feedbackText.textContent = ''; // Limpa o texto de feedback
+                    showGameEndScreen('Parabéns!', `Você acertou o número ${secretNumber} em ${attempts} tentativas!`, courseSuggestion);
+                } else if (userGuess < secretNumber) {
+                    feedbackText.textContent = 'O número é maior!';
+                    feedbackText.style.color = '#ef4444';
+                } else {
+                    feedbackText.textContent = 'O número é menor!';
+                    feedbackText.style.color = '#ef4444';
+                }
+            };
+
+            // --- LÓGICA DO JOGO PEDRA, PAPEL E TESOURA ---
+            const rpsChoices = ['pedra', 'papel', 'tesoura'];
+            const rpsResults = {
+                'pedra': { 'pedra': 'Empate!', 'papel': 'Você perdeu!', 'tesoura': 'Você venceu!' },
+                'papel': { 'pedra': 'Você venceu!', 'papel': 'Empate!', 'tesoura': 'Você perdeu!' },
+                'tesoura': { 'pedra': 'Você perdeu!', 'papel': 'Você venceu!', 'tesoura': 'Empate!' }
+            };
+            const rpsEmojis = {
+                'pedra': '✊',
+                'papel': '✋',
+                'tesoura': '✌️'
+            };
+            
+            const playRpsGame = (playerChoice) => {
+                const computerChoice = rpsChoices[Math.floor(Math.random() * rpsChoices.length)];
+                const result = rpsResults[playerChoice][computerChoice];
+                const courseSuggestion = getNewCourseSuggestion();
+
+                let message = `Você: ${rpsEmojis[playerChoice]} vs Computador: ${rpsEmojis[computerChoice]}`;
+                showGameEndScreen(result, message, courseSuggestion);
+            };
+
+
+            // Lógica para popular a lista de cursos na tela inicial com filtro
+            const populateCourseList = (period = null) => {
+                const courseListContainer = document.getElementById('course-list-container');
+                let filteredCourses = coursesData;
+
+                if (period) {
+                    filteredCourses = coursesData.filter(course => course.period.toLowerCase() === period.toLowerCase());
+                }
+                
+                filteredCourses.sort((a, b) => a.name.localeCompare(b.name));
+                courseListContainer.innerHTML = filteredCourses.map(course => 
+                    `<li class="text-gray-700">${course.name} - Período: ${course.period}</li>`
+                ).join('');
+            };
+
+            // --- EVENT LISTENERS GERAIS ---
+            document.getElementById('start-button').addEventListener('click', () => {
+                showSection('form');
+            });
+
+            document.getElementById('user-info-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                showSection('menu');
+            });
+
+            document.getElementById('quiz-button').addEventListener('click', () => {
+                showSection('quiz');
+                quizResponses = {};
+                currentQuizIndex = 0;
+                const quizResult = document.getElementById('quiz-result');
+                const quizContent = document.getElementById('quiz-content');
+                quizResult.classList.add('hidden');
+                quizContent.classList.remove('hidden');
+                renderQuizQuestion(currentQuizIndex);
+            });
+
+            document.getElementById('memory-game-button').addEventListener('click', () => {
+                showSection('memoryGame');
+                startMemoryGame();
+            });
+            
+            document.getElementById('guess-number-button').addEventListener('click', () => {
+                showSection('guessNumber');
+                startGuessNumberGame();
+            });
+
+            document.getElementById('rps-button').addEventListener('click', () => {
+                showSection('rps');
+                document.getElementById('rps-result-text').textContent = '';
+                document.getElementById('rps-choices-text').textContent = '';
+            });
+
+            document.getElementById('guess-button').addEventListener('click', handleGuess);
+            document.getElementById('guess-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    handleGuess();
+                }
+            });
+            
+            document.getElementById('rock-button').addEventListener('click', () => playRpsGame('pedra'));
+            document.getElementById('paper-button').addEventListener('click', () => playRpsGame('papel'));
+            document.getElementById('scissors-button').addEventListener('click', () => playRpsGame('tesoura'));
+
+            document.getElementById('reset-button').addEventListener('click', () => {
+                showModal('Aviso', 'Deseja realmente reiniciar o site? Isso apagará suas respostas.');
+                sections.modalOkButton.onclick = () => {
+                    location.reload();
+                };
+            });
+
+            document.getElementById('quiz-back-button').addEventListener('click', () => {
+                showSection('menu');
+            });
+            
+            document.getElementById('memory-game-back-button').addEventListener('click', () => {
+                showSection('menu');
+            });
+
+            document.getElementById('guess-number-back-button').addEventListener('click', () => {
+                showSection('menu');
+            });
+
+            document.getElementById('rps-back-button').addEventListener('click', () => {
+                showSection('menu');
+            });
+            
+            document.getElementById('end-back-button').addEventListener('click', () => {
+                showSection('menu');
+            });
+
+            sections.modalOkButton.addEventListener('click', () => {
+                sections.modal.classList.add('hidden');
+            });
+
+            // Adiciona event listeners para os botões de filtro
+            document.getElementById('filter-all').addEventListener('click', () => populateCourseList(null));
+            document.getElementById('filter-manha').addEventListener('click', () => populateCourseList('Manhã'));
+            document.getElementById('filter-tarde').addEventListener('click', () => populateCourseList('Tarde'));
+            document.getElementById('filter-noite').addEventListener('click', () => populateCourseList('Noite'));
+
+            
+            // Chama a função para popular a lista quando a página carrega
+            populateCourseList();
+        });
+    </script>
+
+</body>
+</html>
